@@ -1,0 +1,6 @@
+{
+  "name": "Nusantara English Quest 3D",
+  "description": "Game edukasi petualangan dunia terbuka 3D bergaya Roblox dan GTA untuk Bahasa Inggris SD/MI dengan gedung bab interaktif, duel PvP 1v1, cuaca real-time, multiplayer lintas link, dan mode admin guru.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

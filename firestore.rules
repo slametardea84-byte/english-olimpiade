@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'slametardea84@guru.smp.belajar.id' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCityPresence(data, sessionId) {
+      return data.keys().hasAll([
+        'sessionId', 'name', 'school', 'className', 'role',
+        'shirtColor', 'pantsColor', 'hairColor', 'hatStyle', 'companion',
+        'x', 'y', 'z', 'rotY', 'pose', 'zone',
+        'level', 'progressPct', 'totalScore', 'completedChapters', 'pvpWins',
+        'isActive', 'updatedAtMs'
+      ]) &&
+      data.keys().hasOnly([
+        'sessionId', 'name', 'school', 'className', 'role',
+        'shirtColor', 'pantsColor', 'hairColor', 'hatStyle', 'companion',
+        'x', 'y', 'z', 'rotY', 'pose', 'zone',
+        'level', 'progressPct', 'totalScore', 'completedChapters', 'pvpWins',
+        'isActive', 'updatedAtMs'
+      ]) &&
+      data.sessionId is string && data.sessionId == sessionId && data.sessionId.size() >= 6 && data.sessionId.size() <= 64 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 48 &&
+      data.school is string && data.school.size() >= 1 && data.school.size() <= 64 &&
+      data.className is string && data.className.size() >= 1 && data.className.size() <= 24 &&
+      data.role in ['student', 'teacher'] &&
+      isValidHexColor(data.shirtColor) &&
+      isValidHexColor(data.pantsColor) &&
+      isValidHexColor(data.hairColor) &&
+      data.hatStyle in ['none', 'cap', 'graduation', 'crown'] &&
+      data.companion in ['owl', 'bot', 'cat', 'dragon'] &&
+      data.x is number && data.x >= -250 && data.x <= 250 &&
+      data.y is number && data.y >= -20 && data.y <= 120 &&
+      data.z is number && data.z >= -250 && data.z <= 250 &&
+      data.rotY is number && data.rotY >= -20 && data.rotY <= 20 &&
+      data.pose in ['idle', 'walk', 'run', 'jump'] &&
+      data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 32 &&
+      data.level is number && data.level >= 1 && data.level <= 100 &&
+      data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100 &&
+      data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 10000 &&
+      data.completedChapters is number && data.completedChapters >= 0 && data.completedChapters <= 10 &&
+      data.pvpWins is number && data.pvpWins >= 0 && data.pvpWins <= 1000 &&
+      data.isActive is bool &&
+      data.updatedAtMs is number && data.updatedAtMs > 0;
+    }
+
+    function isValidUserProgress(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'school', 'className', 'pvpWins', 'pvpMatches', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'school', 'className',
+        'correctByChapterJson', 'reflectionsJson', 'avatarJson',
+        'pvpWins', 'pvpMatches', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64 &&
+      data.school is string && data.school.size() >= 1 && data.school.size() <= 64 &&
+      data.className is string && data.className.size() >= 1 && data.className.size() <= 24 &&
+      (!('correctByChapterJson' in data) || (data.correctByChapterJson is string && data.correctByChapterJson.size() <= 4096)) &&
+      (!('reflectionsJson' in data) || (data.reflectionsJson is string && data.reflectionsJson.size() <= 8192)) &&
+      (!('avatarJson' in data) || (data.avatarJson is string && data.avatarJson.size() <= 512)) &&
+      data.pvpWins is number && data.pvpWins >= 0 && data.pvpWins <= 10000 &&
+      data.pvpMatches is number && data.pvpMatches >= 0 && data.pvpMatches <= 10000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDuelRoom(data, duelId) {
+      return data.keys().hasAll([
+        'duelId', 'challengerSessionId', 'challengerName',
+        'opponentSessionId', 'opponentName', 'status',
+        'questionIds', 'challengerScore', 'challengerIndex',
+        'opponentScore', 'opponentIndex', 'updatedAtMs'
+      ]) &&
+      data.keys().hasOnly([
+        'duelId', 'challengerSessionId', 'challengerName',
+        'opponentSessionId', 'opponentName', 'status',
+        'questionIds', 'challengerScore', 'challengerIndex',
+        'opponentScore', 'opponentIndex', 'updatedAtMs'
+      ]) &&
+      data.duelId is string && data.duelId == duelId && data.duelId.size() >= 4 && data.duelId.size() <= 64 &&
+      data.challengerSessionId is string && data.challengerSessionId.size() >= 6 && data.challengerSessionId.size() <= 64 &&
+      data.challengerName is string && data.challengerName.size() >= 1 && data.challengerName.size() <= 48 &&
+      data.opponentSessionId is string && data.opponentSessionId.size() >= 6 && data.opponentSessionId.size() <= 64 &&
+      data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 48 &&
+      data.status in ['pending', 'active', 'finished', 'declined'] &&
+      data.questionIds is string && data.questionIds.size() <= 512 &&
+      data.challengerScore is number && data.challengerScore >= 0 && data.challengerScore <= 2000 &&
+      data.challengerIndex is number && data.challengerIndex >= 0 && data.challengerIndex <= 20 &&
+      data.opponentScore is number && data.opponentScore >= 0 && data.opponentScore <= 2000 &&
+      data.opponentIndex is number && data.opponentIndex >= 0 && data.opponentIndex <= 20 &&
+      data.updatedAtMs is number && data.updatedAtMs > 0;
+    }
+
+    function isValidTeacherBroadcast(data, broadcastId) {
+      return data.keys().hasAll(['broadcastId', 'frozen', 'announcement', 'senderName', 'active', 'updatedAtMs']) &&
+      data.keys().hasOnly(['broadcastId', 'frozen', 'announcement', 'senderName', 'active', 'updatedAtMs']) &&
+      data.broadcastId is string && data.broadcastId == broadcastId && data.broadcastId.size() <= 32 &&
+      data.frozen is bool &&
+      data.announcement is string && data.announcement.size() <= 280 &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+      data.active is bool &&
+      data.updatedAtMs is number && data.updatedAtMs > 0;
+    }
+
+    // 1. Public shared 3D city presence collection (per-tab session ID, zero PII)
+    match /city_presence/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if resource.data.isActive == true;
+      allow create, update: if isValidId(sessionId) && isValidCityPresence(incoming(), sessionId);
+      allow delete: if isValidId(sessionId);
+    }
+
+    // 2. Private user progress (Google-authenticated accounts)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isEmailVerified() && isOwner(userId) &&
+        isValidUserProgress(incoming(), userId) && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isEmailVerified() && (isOwner(userId) || isAdmin()) &&
+        isValidUserProgress(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'school', 'className',
+          'correctByChapterJson', 'reflectionsJson', 'avatarJson',
+          'pvpWins', 'pvpMatches', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. 1v1 PvP Duel Rooms (cross-link & cross-device)
+    match /duel_rooms/{duelId} {
+      allow get: if isValidId(duelId);
+      allow list: if resource.data.status in ['pending', 'active'];
+      allow create: if isValidId(duelId) && isValidDuelRoom(incoming(), duelId) && incoming().status == 'pending';
+      allow update: if isValidId(duelId) && isValidDuelRoom(incoming(), duelId) &&
+        existing().status != 'finished' &&
+        incoming().duelId == existing().duelId &&
+        incoming().challengerSessionId == existing().challengerSessionId &&
+        incoming().opponentSessionId == existing().opponentSessionId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'challengerScore', 'challengerIndex',
+          'opponentScore', 'opponentIndex', 'updatedAtMs'
+        ]);
+      allow delete: if isValidId(duelId);
+    }
+
+    // 4. Teacher Broadcasts (live freeze & announcements)
+    match /teacher_broadcasts/{broadcastId} {
+      allow get: if isValidId(broadcastId);
+      allow list: if resource.data.active == true;
+      allow create, update: if isValidId(broadcastId) && isAdmin() && isValidTeacherBroadcast(incoming(), broadcastId);
+      allow delete: if isValidId(broadcastId) && isAdmin();
+    }
+
+    // 5. Admins lookup table
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

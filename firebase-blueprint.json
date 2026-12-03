@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "CityPresence": {
+      "title": "CityPresence",
+      "description": "Public real-time player presence in the shared 3D city with unique per-tab session ID.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "school": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "role": { "type": "string", "enum": ["student", "teacher"] },
+        "shirtColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "pantsColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "hairColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "hatStyle": { "type": "string", "enum": ["none", "cap", "graduation", "crown"] },
+        "companion": { "type": "string", "enum": ["owl", "bot", "cat", "dragon"] },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "rotY": { "type": "number" },
+        "pose": { "type": "string", "enum": ["idle", "walk", "run", "jump"] },
+        "zone": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "level": { "type": "number" },
+        "progressPct": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "completedChapters": { "type": "number" },
+        "pvpWins": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": [
+        "sessionId",
+        "name",
+        "school",
+        "className",
+        "role",
+        "shirtColor",
+        "pantsColor",
+        "hairColor",
+        "hatStyle",
+        "companion",
+        "x",
+        "y",
+        "z",
+        "rotY",
+        "pose",
+        "zone",
+        "level",
+        "progressPct",
+        "totalScore",
+        "completedChapters",
+        "pvpWins",
+        "isActive",
+        "updatedAtMs"
+      ]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private student learning progress persisted for Google-authenticated users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "school": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "correctByChapterJson": { "type": "string", "maxLength": 4096 },
+        "reflectionsJson": { "type": "string", "maxLength": 8192 },
+        "pvpWins": { "type": "number" },
+        "pvpMatches": { "type": "number" },
+        "avatarJson": { "type": "string", "maxLength": 512 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "school", "className", "pvpWins", "pvpMatches", "updatedAt"]
+    },
+    "DuelRoom": {
+      "title": "DuelRoom",
+      "description": "Synchronized 1v1 PvP duel room across tabs and links.",
+      "type": "object",
+      "properties": {
+        "duelId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "challengerSessionId": { "type": "string", "minLength": 6, "maxLength": 64 },
+        "challengerName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "opponentSessionId": { "type": "string", "minLength": 6, "maxLength": 64 },
+        "opponentName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "status": { "type": "string", "enum": ["pending", "active", "finished", "declined"] },
+        "questionIds": { "type": "string", "maxLength": 512 },
+        "challengerScore": { "type": "number" },
+        "challengerIndex": { "type": "number" },
+        "opponentScore": { "type": "number" },
+        "opponentIndex": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": [
+        "duelId",
+        "challengerSessionId",
+        "challengerName",
+        "opponentSessionId",
+        "opponentName",
+        "status",
+        "questionIds",
+        "challengerScore",
+        "challengerIndex",
+        "opponentScore",
+        "opponentIndex",
+        "updatedAtMs"
+      ]
+    },
+    "TeacherBroadcast": {
+      "title": "TeacherBroadcast",
+      "description": "Live classroom freeze state and teacher announcement.",
+      "type": "object",
+      "properties": {
+        "broadcastId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "frozen": { "type": "boolean" },
+        "announcement": { "type": "string", "maxLength": 280 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "active": { "type": "boolean" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["broadcastId", "frozen", "announcement", "senderName", "active", "updatedAtMs"]
+    }
+  },
+  "firestore": {
+    "/city_presence/{sessionId}": {
+      "schema": { "$ref": "#/entities/CityPresence" },
+      "description": "Public per-tab player presence and avatar state for cross-link 3D city synchronization."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Private student progress linked to Firebase Auth UID."
+    },
+    "/duel_rooms/{duelId}": {
+      "schema": { "$ref": "#/entities/DuelRoom" },
+      "description": "1v1 real-time PvP match state."
+    },
+    "/teacher_broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/TeacherBroadcast" },
+      "description": "Teacher live announcement and class screen freeze state."
+    }
+  }
+}
